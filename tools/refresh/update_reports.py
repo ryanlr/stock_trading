@@ -11,7 +11,7 @@ Pages and what is refreshed
   reports/trump_and_stock/trump.html, bessent.html   QQQ series extended, r1/r20/r60 recomputed
   reports/top_100_Nasdaq_evolution/top100.html       2026 column = current S&P 500 members by Yahoo marketCap
   reports/top_100_Nasdaq_evolution/sp100_evolution   same 2026 list, story ranks
-  reports/top_100_Nasdaq_evolution/index.html        third period (2025 list, 2025-11-21 -> latest) counts, QQQ, card image
+  reports/top_100_Nasdaq_evolution/index.html        third period (2025 list, same calendar day one year earlier -> latest) counts, QQQ, card image
   reports/top_100_Nasdaq_evolution/qqq_2020_2026     third period numbers, both charts redrawn
   reports/trump_and_stock/index.html, index.html     cut-off dates, hero numbers
 """
@@ -36,7 +36,7 @@ LIST_2025 = ("NVDA AAPL MSFT AMZN GOOGL GOOG AVGO META TSLA BRK.B LLY WMT JPM V 
              "ISRG LIN DIS INTU T AMGN LRCX AMAT C APP QCOM UBER NEE VZ NOW TJX INTC APH SCHW DHR BLK GILD ACN "
              "BKNG GEV SPGI ANET TXN KLAC BSX PFE SYK WELL BA ADBE UNP PGR COF DE LOW MDT ETN PANW CRWD HON CB "
              "PLD ADI HCA BX VRTX COP MCK").split()
-P3_START = "2025-11-21"
+P2_END = "2025-11-21"       # end of the second period (original sheet)
 SECOND_CLASS = {"GOOG", "FOX", "NWS", "BRK.A"}     # Yahoo marketCap is company-level; keep one line per company
 GICS2SEC = {"Information Technology": "T", "Communication Services": "C", "Consumer Discretionary": "D",
             "Consumer Staples": "D", "Financials": "F", "Health Care": "H", "Industrials": "I", "Energy": "E"}
@@ -66,6 +66,12 @@ def json_span(s, name):
     return obj, j, j + end
 
 
+def phase(d):
+    """月初 / 月中 / 月底 for a date"""
+    d = pd.Timestamp(d)
+    return "初" if d.day <= 10 else ("中" if d.day <= 20 else "底")
+
+
 def cn_date(d):
     d = pd.Timestamp(d)
     return f"{d.year}年{d.month}月{d.day}日"
@@ -79,7 +85,9 @@ LASTS = LAST.strftime("%Y-%m-%d")
 closes = pd.read_csv(os.path.join(D, "closes.csv"), parse_dates=["date"], index_col="date")
 caps = pd.read_csv(os.path.join(D, "caps.csv")).set_index("ticker")
 cons = pd.read_csv(os.path.join(D, "sp500_constituents.csv"))
-SUMMARY = {"last": LASTS, "qqq": float(QC.iloc[-1])}
+# third period: latest close vs the close on the same calendar day one year earlier (or the trading day before)
+P3_START = QC.index[QC.index <= LAST - pd.DateOffset(years=1)][-1].strftime("%Y-%m-%d")
+SUMMARY = {"last": LASTS, "qqq": float(QC.iloc[-1]), "p3_start": P3_START}
 
 
 # ------------------------------------------------------------------------------------------
@@ -162,7 +170,7 @@ def top100_pages():
     s = sub1(s, r"新进 \d+ 家", f"新进 {gone} 家", "lin")
     peak = max(share, key=share.get)
     conc = (f"前10大公司占前100合计市值的比例。2022 年熊市一度回落到 {share['2022'] * 100:.0f}%，"
-            f"之后升到一半以上，{peak} 年最高（{share[peak] * 100:.0f}%）；{LAST.year} 年 {LAST.month} 月底为 {share['2026'] * 100:.0f}%。")
+            f"之后升到一半以上，{peak} 年最高（{share[peak] * 100:.0f}%）；{LAST.year} 年 {LAST.month} 月{phase(LAST)}为 {share['2026'] * 100:.0f}%。")
     s = sub1(s, r"(<p class=\"d\">)前10大公司占前100合计市值的比例。[^<]*(</p>)", rf"\g<1>{conc}\g<2>", "conc")
     s = sub1(s, r"2026-\d{2}-\d{2} 市值来自 [^；]*；",
              f"{LASTS} 市值来自 Yahoo Finance（收盘价 × 总股本，当日标普500成分股，与 companiesmarketcap.com 的 10-09 数值逐一核对，中位偏差 0.0%）；", "footer")
@@ -187,7 +195,7 @@ def top100_pages():
     s = sub1(s, r"05 / 全部\d+个代码", f"05 / 全部{union}个代码", "union")
     rk = {t: (l26.index(t) + 1 if t in l26 else None) for t in ("NVDA", "MU", "PLTR")}
     nv = ("并在最后两期位居第1。" if rk["NVDA"] == 1 else
-          f"2025年位居第1，{LAST.year}年{LAST.month}月底为第{rk['NVDA']}。")
+          f"2025年位居第1，{LAST.year}年{LAST.month}月{phase(LAST)}为第{rk['NVDA']}。")
     s = sub1(s, r"\['NVDA','从第7名到第\d+名','2022年曾退到第13名，随后升至2023年第5、2024年第2，[^']*'\]",
              f"['NVDA','从第7名到第{rk['NVDA']}名','2022年曾退到第13名，随后升至2023年第5、2024年第2，{nv}']", "story NVDA")
     s = sub1(s, r"2023年第96名重新出现，2026年升至第\d+。", f"2023年第96名重新出现，2026年升至第{rk['MU']}。", "story MU")
@@ -242,6 +250,7 @@ def breadth_page(br, scratch):
     title3 = "上涨扩大，分化仍在" if stronger and down >= 20 else ("普涨扩大" if stronger else "涨跌接近各半")
     b64 = render_png("breadth_card.html", dict(
         Q0=f"{br['q0']:.2f}", Q1=f"{br['q1']:.2f}", QR=f"{br['qr']:+.2f}%", YM=ym, TITLE=title3,
+        D0=cn_date(P3_START), D1=cn_date(LAST),
         BIG=big, SMALL=small, DOWN=down, WB=big, WS=small, WD=down,
         SUB=f"{big}只涨超10%，仍有{down}只下跌" if down else f"{big}只涨超10%"),
         (1920, 1080), os.path.join(scratch, "breadth_2025_2026.png"))
@@ -266,15 +275,19 @@ def breadth_page(br, scratch):
     # narrative
     s = sub1(s, r"2025—2026年(?:（截至[\d-]+）)?，\d+只涨幅超过10%，比上一组多\d+只；但仍有\d+只下跌。[^<]*?判断。",
              f"2025—2026年（截至{LASTS}），{big}只涨幅超过10%，比上一组多{big - 33}只；但仍有{down}只下跌。"
-             f"QQQ同期{br['qr']:+.2f}%，" + ("与上一段的+16.94%接近，上涨面却明显更广。" if abs(br['qr'] - 16.94) <= 3 else
-             ("低于上一段的+16.94%，但上涨的股票明显更多——涨幅不再集中在少数权重股。" if br['qr'] < 16.94 else "高于上一段的+16.94%，上涨面也更广。"))
+             f"QQQ同期{br['qr']:+.2f}%，" + ("与上一段的+16.94%接近" if abs(br['qr'] - 16.94) <= 3 else
+             ("远低于上一段的+16.94%" if br['qr'] < 16.94 - 8 else ("低于上一段的+16.94%" if br['qr'] < 16.94 else "高于上一段的+16.94%")))
+             + f"；上涨的共{up}只，上一段是52只；下跌的{down}只，"
+             + ("与上一段的48只接近。" if abs(down - 48) <= 5 else ("比上一段的48只少。" if down < 48 else "比上一段的48只多。"))
+             + ("指数涨得不多，涨超10%的股票却更多，说明涨幅没有只集中在少数权重股。" if br['qr'] < 16.94 and big > 33 else "")
              + "这支持“上涨更广、分化仍在”的判断。", "narr")
     s = sub1(s, r"原表三组计数依次为：71 / 16 / 11、33 / 19 / 48、\d+ / \d+ / \d+（涨超10% / 小幅上涨 / 下跌[^）]*）。(?:第三组已用[^。]*。)*",
              f"原表三组计数依次为：71 / 16 / 11、33 / 19 / 48、49 / 20 / 31（涨超10% / 小幅上涨 / 下跌；第三组为截至2026-10-09的原值）。"
              f"第三组已用 Yahoo Finance 拆股调整收盘价重算到{LASTS}：{big} / {small} / {down}；同一方法重算到10-09时与原值49 / 20 / 31完全一致。", "orig")
-    s = sub1(s, r"第三组起点为2025年11月(?:21日)?收盘(?:、终点为[\d-]+收盘)?。", f"第三组起点为2025年11月21日收盘、终点为{LASTS}收盘。", "start")
-    s = sub1(s, r"2025年11月21日\$590\.07 → 20\d\d年\d+月\d+日\$[\d.]+：[+\-][\d.]+%。",
-             f"2025年11月21日${br['q0']:.2f} → {cn_date(LAST)}${br['q1']:.2f}：{br['qr']:+.2f}%。", "qqq3")
+    s = sub1(s, r"第三组起点为20\d\d年\d+月(?:\d+日)?收盘(?:（[^）]*）)?(?:、终点为[\d-]+收盘)?。",
+             f"第三组起点为{cn_date(P3_START)}收盘（终点往前推一年的同一天）、终点为{LASTS}收盘。", "start")
+    s = sub1(s, r"20\d\d年\d+月\d+日\$[\d.]+ → 20\d\d年\d+月\d+日\$[\d.]+：[+\-][\d.]+%。",
+             f"{cn_date(P3_START)}${br['q0']:.2f} → {cn_date(LAST)}${br['q1']:.2f}：{br['qr']:+.2f}%。", "qqq3")
     s = sub1(s, r"这里包括\d+只小幅上涨与\d+只下跌", f"这里包括{small}只小幅上涨与{down}只下跌", "not-over-10")
     s = sub1(s, r"价格核对日期：\d{4}年\d+月\d+日", f"价格核对日期：{cn_date(LAST + pd.Timedelta(days=1))}", "check")
     s = sub1(s, r"数据截至 \d{4}年\d+月", f"数据截至 {LAST.year}年{LAST.month}月", "eyebrow")
@@ -290,10 +303,10 @@ def qqq_page(br, scratch):
     seg = [dict(a="2020-11", b="2021-11", p0=289.99, p1=397.63, r="+37.12%", note="起点：11月平均收盘价", c="#1F4FD8",
                 ad="2020-11-15", bd="2021-11-17"),
            dict(a="2024-11", b="2025-11", p0=504.58, p1=590.07, r="+16.94%", note="起点：11月平均收盘价", c="#F2560A",
-                ad="2024-11-15", bd=P3_START),
-           dict(a="2025-11", b=f"{LAST.year}-{LAST.month:02d}", p0=br["q0"], p1=br["q1"], r=f"{br['qr']:+.2f}%",
+                ad="2024-11-15", bd=P2_END),
+           dict(a=P3_START[:7], b=f"{LAST.year}-{LAST.month:02d}", p0=br["q0"], p1=br["q1"], r=f"{br['qr']:+.2f}%",
                 note="起止均为指定交易日收盘价", c="#6A1FB0", ad=P3_START, bd=LASTS)]
-    ctx = dict(BARS=json.dumps(bars), SEG=json.dumps(seg, ensure_ascii=False), LAST=LASTS)
+    ctx = dict(BARS=json.dumps(bars), SEG=json.dumps(seg, ensure_ascii=False), LAST=LASTS, P3=P3_START)
     uris = []
     for k, layout in enumerate(("points", "spans")):
         ctx["LAYOUT"] = layout
@@ -308,7 +321,7 @@ def qqq_page(br, scratch):
     s = re.sub(r'alt="QQQ三段涨幅：[^"]*"', f'alt="{alt}"', s)
     s = sub1(s, r"<p><strong>阅读说明：</strong>[^<]*</p>",
              f"<p><strong>阅读说明：</strong>两张图用 Yahoo Finance 的 QQQ 周线（截至{LASTS}）重新绘制，对数纵轴；图1在价格线上标出起止点，图2在下方标出区间。标注价格按核实的收盘价计算。</p>", "note")
-    s = sub1(s, r"2025-11-21 → \d{4}-\d{2}-\d{2}。美元价格", f"2025-11-21 → {LASTS}。美元价格", "footer")
+    s = sub1(s, r"\d{4}-\d{2}-\d{2} → \d{4}-\d{2}-\d{2}。美元价格", f"{P3_START} → {LASTS}。美元价格", "footer")
     s = s.replace("原走势图复权口径可能与标注价格不同。", "")
     wr(path, s)
 
@@ -317,8 +330,8 @@ def homepage(br):
     s = rd("index.html")
     p = float(QC.iloc[-1])
     low22 = float(QC["2022"].min())
-    s = sub1(s, r"<b>~\$260 → ~\$\d+</b><span>从2022年熊市低点到\d{4}年\d+月底?，QQQ大约涨到原来的[\d.]+倍</span>",
-             f"<b>~$260 → ~${p:.0f}</b><span>从2022年熊市低点到{LAST.year}年{LAST.month}月底，QQQ大约涨到原来的{p / low22:.1f}倍</span>", "hero1")
+    s = sub1(s, r"<b>~\$260 → ~\$\d+</b><span>从2022年熊市低点到\d{4}年\d+月[初中底]?，QQQ大约涨到原来的[\d.]+倍</span>",
+             f"<b>~$260 → ~${p:.0f}</b><span>从2022年熊市低点到{LAST.year}年{LAST.month}月{phase(LAST)}，QQQ大约涨到原来的{p / low22:.1f}倍</span>", "hero1")
     s = sub1(s, r"<b>\+\d+%</b><span>从那次低点到\d{4}-\d{2}-\d{2}收盘\$[\d.]+的涨幅</span>",
              f"<b>+{(p / 416.06 - 1) * 100:.0f}%</b><span>从那次低点到{LASTS}收盘${p:.2f}的涨幅</span>", "hero3")
     wr("index.html", s)
