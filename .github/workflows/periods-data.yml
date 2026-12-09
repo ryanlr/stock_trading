@@ -1,0 +1,31 @@
+name: Fetch period endpoint prices
+
+on:
+  push:
+    branches: [main]
+    paths: ["tools/periods/**", ".github/workflows/periods-data.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet yfinance pandas
+      - run: python tools/periods/fetch_periods.py
+      - name: Commit data
+        run: |
+          git config user.name "refresh-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/refresh/period_closes.csv
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Fetch period endpoint prices"
+          git pull --rebase origin main
+          git push
