@@ -7,6 +7,6 @@ LIST_2024 = ("AAPL NVDA MSFT GOOGL AMZN META BRK.B LLY AVGO TSLA JPM WMT XOM UNH
              "CRM BAC KO ADBE PEP ACN LIN MCD TMUS CSCO GE ABT QCOM WFC VZ TXN IBM AMGN PFE CAT PM NEE RTX DIS SPGI INTU CMCSA "
              "GS UNP HON BKNG ETN UBER SYK LMT PGR ELV COP BLK TJX ISRG LOW MDT BA PLD ADP SCHW CB DE VRTX REGN GILD SBUX BMY "
              "AMT MMC CI MDLZ SO MO DUK CL ICE T ZTS SHW ANET CMG KKR MCO PYPL AON EOG ITW EMR").split()
-RENAMED = {"FB": "META", "ANTM": "ELV"}      # old sheet symbol -> current Yahoo symbol
+RENAMED = {"FB": "META", "ANTM": "ELV", "MMC": "MRSH"}   # old sheet symbol -> current Yahoo symbol
 P1 = ("2020-11-17", "2021-11-17")             # same calendar day, one year apart (end = original sheet end date)
 P2 = ("2024-11-21", "2025-11-21")
