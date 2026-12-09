@@ -10,14 +10,15 @@ h1{font-size:66px;font-weight:600;margin:24px 110px 0;letter-spacing:1px}
 hr{border:0;border-top:2px solid #E2E7EE;margin:40px 110px 0}
 .cols{display:grid;grid-template-columns:1fr 1fr 1fr;margin:44px 110px 0}
 .cols .k{font-size:30px;display:flex;align-items:center;gap:14px}.cols .k i{width:16px;height:30px;border-radius:4px;display:inline-block}
-.cols .n{font-size:150px;font-weight:500;line-height:1;margin-top:34px;letter-spacing:-4px}.cols .n small{font-size:32px;letter-spacing:0;margin-left:14px;color:#3B4A5C}
-.bar{display:flex;height:50px;margin:88px 110px 0}
-.msg{font-size:44px;font-weight:500;margin:70px 110px 0}
+.cols .n{font-size:150px;font-weight:500;line-height:1;margin-top:26px;letter-spacing:-4px}.cols .n small{font-size:32px;letter-spacing:0;margin-left:14px;color:#3B4A5C}
+.bar{display:flex;height:50px;margin:60px 110px 0}
+.msg{font-size:44px;font-weight:500;margin:48px 110px 0}
+.note{font-size:26px;color:#6B7785;margin:14px 110px 0}
 .ft{position:absolute;left:110px;right:110px;bottom:40px;border-top:2px solid #E2E7EE;padding-top:26px;font-size:24px;color:#6B7785;line-height:1.85}
 </style></head><body>
 <div class="hd"><div class="l"><b>QQQ · 纳斯达克100</b><span>{{D0}}收盘 → {{D1}}收盘</span></div>
 <div class="m">${{Q0}} &nbsp;→&nbsp; ${{Q1}}</div><div class="r">{{QR}}</div></div>
-<h1>2025—2026年：{{TITLE}}</h1>
+<h1>{{PERIOD}}：{{TITLE}}</h1>
 <div class="sub">{{D0}} — {{D1}}（一年）</div>
 <hr>
 <div class="cols">
@@ -27,5 +28,6 @@ hr{border:0;border-top:2px solid #E2E7EE;margin:40px 110px 0}
 </div>
 <div class="bar"><div style="flex:{{WB}};background:#3A7BD5"></div><div style="flex:{{WS}};background:#E3A045"></div><div style="flex:{{WD}};background:#CE5A66"></div></div>
 <div class="msg">{{SUB}}</div>
-<div class="ft">样本：100只股票代码；GOOG与GOOGL分别计数。<br>来源：原表 numbers 工作表 · S&amp;P 500名单样本 · 价格涨跌（Yahoo Finance 拆股调整收盘价），不含分红</div>
+<div class="note">{{NOTE}}</div>
+<div class="ft">{{FT1}}<br>来源：原表 numbers 工作表 · S&amp;P 500名单样本 · 价格涨跌（Yahoo Finance 拆股调整收盘价），不含分红</div>
 </body></html>
