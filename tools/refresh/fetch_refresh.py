@@ -38,6 +38,14 @@ def main() -> None:
     q.to_csv(os.path.join(OUT, "qqq_daily.csv"))
     print("QQQ", q.index[-1].date(), q["Close"].iloc[-1])
 
+    # full history with dividend-adjusted close, for the rate-hike report
+    f = yf.Ticker("QQQ").history(start="1999-03-01", auto_adjust=False, actions=False)
+    f.index = pd.to_datetime(f.index).tz_localize(None).normalize()
+    f = f[["Open", "High", "Low", "Close", "Adj Close", "Volume"]].round(4)
+    f.columns = ["open", "high", "low", "close", "adj_close", "volume"]
+    f.index.name = "date"
+    f.to_csv(os.path.join(OUT, "qqq_full.csv"))
+
     req = urllib.request.Request("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies",
                                  headers={"User-Agent": "Mozilla/5.0 (stock_trading refresh)"})
     html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
