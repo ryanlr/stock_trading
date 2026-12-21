@@ -110,10 +110,10 @@ footer p{margin:0;max-width:70ch}
 .vk .sub b{color:var(--ink)}
 .vk-frame{background:var(--sheet);border:1px solid var(--rule);box-shadow:0 10px 30px rgba(15,34,64,.08);overflow-x:auto;-webkit-overflow-scrolling:touch}
 .vk-frame svg{display:block;width:100%;min-width:880px;height:auto;font-family:var(--body)}
-.vk-box rect{fill:#1E5AA8;transition:fill .15s}
+.vk-box rect{transition:filter .15s}
 .vk-box text{fill:#fff;font-size:13px;font-weight:600}
-.vk-box text.d{font-family:var(--mono);font-size:11px;font-weight:400;fill:#DCE7F7}
-.vk-box:hover rect,.vk-box:focus-visible rect{fill:#0F3B78}
+.vk-box text.d{font-family:var(--mono);font-size:11px;font-weight:400;fill:#fff;fill-opacity:.85}
+.vk-box:hover rect,.vk-box:focus-visible rect{filter:brightness(.82)}
 .vk-box:focus-visible{outline:none}.vk-box:focus-visible rect{stroke:var(--amber);stroke-width:3}
 .vk .note{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:13px;color:var(--muted)}
 .vk .promise{margin:0;font-size:14px;color:var(--ink);background:#EEF3FA;border-left:3px solid #1E5AA8;padding:8px 12px}
@@ -121,7 +121,7 @@ footer p{margin:0;max-width:70ch}
 @media (max-width:900px){.vk .hint{display:block}}
 </style>
 <div class="sechead"><h2 id="vk-t">老王在什么时候，说了什么</h2><a href="https://www.youtube.com/@heylaowang/videos" target="_blank" rel="noopener">全部视频 →</a></div>
-<p class="sub">QQQ 日 K 线，蓝色的框是我每一期长视频发出的位置。<b>点一下蓝框，就能进到那期 YouTube 视频</b>，看看我在高点和低点都说了什么，靠不靠谱。</p>
+<p class="sub">QQQ 日 K 线，彩色的框是我每一期长视频发出的位置。<b>点一下彩色框，就能进到那期 YouTube 视频</b>，看看我在高点和低点都说了什么，靠不靠谱。</p>
 <p class="promise">再声明一次：我从来不删视频。除非质量太低，不会因为预测错了就删。</p>
 <div class="vk-frame"><svg id="vk-svg" role="img" aria-label="QQQ 日 K 线，标出老王每期长视频的发布位置，点击蓝框打开视频"></svg></div>
 <span class="hint">← 左右滑动看完整图 →</span>
@@ -156,21 +156,36 @@ B.forEach(function(b,i){
  var vh=b[5]/vmax*vH;el('rect',{x:cx-bw/2,y:vb-vh,width:bw,height:vh,fill:c,opacity:.45});
  var m=b[0].slice(5,7);if(m!==lastM){lastM=m;var tx=el('text',{x:cx,y:vb+18,'font-size':12,fill:'#5B6875'});tx.textContent=(+m)+'月';el('line',{x1:cx,x2:cx,y1:vb,y2:vb+5,stroke:'#9AA1AE'})}
 });
-// boxes: greedy levels in the top band
+// boxes: greedy levels in the top band; adjacent/overlapping boxes get different colours
 var idx={};B.forEach(function(b,i){idx[b[0]]=i});
-var levels=[],bh=40,cw=13.2;
-V.forEach(function(v,k){
+var levels=[],bh=40,cw=13.2,PAL=['#1A73E8','#D93025','#188038','#E37400','#8430CE','#007B83'],items=[];
+V.forEach(function(v){
  var i=idx[v.d];if(i==null)return;var cx=x(i);
  var w=Math.max(v.s.length*cw,70)+18;var bx=Math.min(Math.max(cx-w/2,L),W-R-w);
  var lv=0;while(levels[lv]!=null&&levels[lv]>bx-6)lv++;levels[lv]=bx+w;
- var by=6+lv*(bh+8);
- el('line',{x1:cx,x2:cx,y1:by+bh,y2:y(B[i][2])-4,stroke:'#1E5AA8','stroke-width':1.2,'stroke-dasharray':'3 3'});
- el('circle',{cx:cx,cy:y(B[i][2])-4,r:3.5,fill:'#1E5AA8'});
+ items.push({v:v,i:i,cx:cx,bx:bx,w:w,by:6+lv*(bh+8)});
+});
+items.forEach(function(a,k){
+ var used={};
+ items.forEach(function(b,m){
+  if(m===k||b.col==null)return;
+  var ov=a.bx<b.bx+b.w+10&&b.bx<a.bx+a.w+10, near=Math.abs(a.cx-b.cx)<34;
+  if(ov||near)used[b.col]=1;
+ });
+ var c=0;while(used[c])c++;a.col=c;
+});
+items.forEach(function(o){
+ var col=PAL[o.col%PAL.length],yc=y(B[o.i][2])-4;
+ el('line',{x1:o.cx,x2:o.cx,y1:o.by+bh,y2:yc,stroke:col,'stroke-width':1.8,'stroke-opacity':.9});
+ el('circle',{cx:o.cx,cy:yc,r:4,fill:col,stroke:'#fff','stroke-width':1.5});
+});
+items.forEach(function(o){
+ var v=o.v,col=PAL[o.col%PAL.length];
  var a=el('a',{class:'vk-box',href:'https://www.youtube.com/watch?v='+v.id,target:'_blank',rel:'noopener','aria-label':v.t+'（'+v.pub+' 发布，在 YouTube 打开）'});
  var ti=el('title',{},a);ti.textContent=v.t+'\n'+v.pub+' 发布 · 点击打开 YouTube';
- el('rect',{x:bx,y:by,width:w,height:bh,rx:5},a);
- var t1=el('text',{x:bx+9,y:by+17},a);t1.textContent=v.s;
- var t2=el('text',{x:bx+9,y:by+32,class:'d'},a);t2.textContent=v.pub.slice(5).replace('-','/')+' ▶';
+ el('rect',{x:o.bx,y:o.by,width:o.w,height:bh,rx:6,fill:col},a);
+ var t1=el('text',{x:o.bx+9,y:o.by+17},a);t1.textContent=v.s;
+ var t2=el('text',{x:o.bx+9,y:o.by+32,class:'d'},a);t2.textContent=v.pub.slice(5).replace('-','/')+' ▶';
 });
 })();
 </script>
