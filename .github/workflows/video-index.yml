@@ -1,0 +1,34 @@
+name: Video index (homepage K-line)
+
+on:
+  push:
+    branches: [main]
+    paths: ["data/video_index/videos.json", "tools/update_video_index.py", "tools/fetch_qqq_daily.py", ".github/workflows/video-index.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "30 21 * * 1-5"   # 21:30 UTC, after the US close
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet yfinance pandas
+      - run: python tools/fetch_qqq_daily.py
+      - run: python tools/update_video_index.py
+      - name: Commit
+        run: |
+          git config user.name "video-index-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/video_index index.html
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Video index: QQQ through $(python -c "import json;print(json.load(open('data/video_index/qqq_daily.json'))[-1][0])")"
+          git pull --rebase origin main
+          git push
