@@ -13,7 +13,7 @@ Pages and what is refreshed
   reports/top_100_Nasdaq_evolution/sp100_evolution   same 2026 list, story ranks
   reports/top_100_Nasdaq_evolution/index.html        third period (2025 list, same calendar day one year earlier -> latest) counts, QQQ, card image
   reports/top_100_Nasdaq_evolution/qqq_2020_2026     third period numbers, both charts redrawn
-  reports/trump_and_stock/index.html, index.html     cut-off dates, hero numbers
+  reports/trump_and_stock/index.html                 cut-off dates
 """
 from __future__ import annotations
 
@@ -377,18 +377,6 @@ def qqq_page(br, s1, s2, scratch):
     wr(path, s)
 
 
-def homepage(br):
-    s = rd("index.html")
-    p = float(QC.iloc[-1])
-    low22 = float(QC["2022"].min())
-    s = sub1(s, r"<b>~\$260 → ~\$\d+</b><span>从2022年熊市低点到\d{4}年\d+月[初中底]?，QQQ大约涨到原来的[\d.]+倍</span>",
-             f"<b>~$260 → ~${p:.0f}</b><span>从2022年熊市低点到{LAST.year}年{LAST.month}月{phase(LAST)}，QQQ大约涨到原来的{p / low22:.1f}倍</span>", "hero1")
-    s = sub1(s, r"<b>\+\d+%</b><span>从那次低点到\d{4}-\d{2}-\d{2}收盘\$[\d.]+的涨幅</span>",
-             f"<b>+{(p / 416.06 - 1) * 100:.0f}%</b><span>从那次低点到{LASTS}收盘${p:.2f}的涨幅</span>", "hero3")
-    wr("index.html", s)
-    SUMMARY.update(hero_mult=p / low22, hero_up=(p / 416.06 - 1) * 100, low22=low22)
-
-
 def main():
     scratch = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "data", "refresh", "img")
     os.makedirs(scratch, exist_ok=True)
@@ -398,7 +386,6 @@ def main():
     s1, s2 = period_stats(LIST_2020, *P1), period_stats(LIST_2024, *P2)
     breadth_page(br, s1, s2, scratch)
     qqq_page(br, s1, s2, scratch)
-    homepage(br)
     SUMMARY.update(breadth={k: br[k] for k in ("big", "small", "down", "q0", "q1", "qr", "mean", "cw")},
                    p1={k: s1[k] for k in ("big", "small", "down", "n", "qr")}, p2={k: s2[k] for k in ("big", "small", "down", "n", "qr")})
     print(json.dumps(SUMMARY, ensure_ascii=False, indent=1, default=str))
